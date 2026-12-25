@@ -15,7 +15,13 @@
   # headphones (or HDMI) as the output, the mute key mutes them while the LED shows the
   # speakers. Take the LEDs off the kernel's audio triggers, let the user write them, and
   # have a user service light them from the mute state of the default output and input.
+  #
+  # The LED state lives in the codec, and the codec loses it when it runtime-suspends while
+  # the platform gates the audio link: in practice with Wi-Fi off, the LEDs stay dark even
+  # though their brightness reads 1. Keep this codec out of runtime suspend. That also keeps
+  # its controller (0000:00:1f.3) awake, since a parent can't suspend under an active child.
   services.udev.extraRules = ''
+    ACTION=="add|bind", SUBSYSTEM=="hdaudio", ATTR{vendor_id}=="0x10ec0245", ATTR{subsystem_id}=="0x103c8e03", ATTR{power/control}="on"
     ACTION=="add", SUBSYSTEM=="leds", KERNEL=="hda::mute|hda::micmute", ATTR{trigger}="none", RUN+="${pkgs.coreutils}/bin/chgrp users /sys%p/brightness", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys%p/brightness"
   '';
 
